@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceCover AI · 声纹克隆试唱体验台</title>
+  <style>
+    :root {
+      --bg: #0c0d14;
+      --card: #161824;
+      --card-hi: #1f2235;
+      --accent: #8b5cf6;
+      --accent-2: #14b8a6;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --danger: #f43f5e;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #1b1635 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 18px 12px 48px;
+    }
+    .phone {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(16, 18, 28, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 18px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #121420;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 12px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: #fff; border-bottom-color: var(--accent); }
+    main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .challenge-box {
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0 12px;
+      font-size: 13px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      background: #0e101a;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--card-hi);
+      color: #e5e7eb;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    canvas#wave {
+      width: 100%;
+      height: 54px;
+      background: #0d0f18;
+      border-radius: 10px;
+      margin: 8px 0;
+    }
+    .item-card {
+      background: #121420;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .item-card.selected { border-color: var(--accent); background: rgba(139, 92, 246, 0.12); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+    }
+    .ab-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #0d0f18;
+      padding: 4px;
+      border-radius: 12px;
+      margin: 10px 0;
+    }
+    .ab-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+    }
+    .ab-btn.active { background: var(--accent); color: #fff; }
+    .slider-group { margin: 8px 0; }
+    .slider-group label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #0d0f18;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+    .lyrics { font-size: 13px; color: #d1d5db; line-height: 1.8; }
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <header>
+      <h1>🎙️ VoiceCover AI</h1>
+      <span class="pill">Android & iOS 体验台</span>
+    </header>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="clone">1. 声音克隆舱</button>
+      <button class="tab-btn" data-tab="songs">2. 曲库试唱</button>
+      <button class="tab-btn" data-tab="player">3. 双轨试听台</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: VOICE CLONE -->
+      <section id="tab-clone" class="panel active">
+        <div class="card">
+          <h2>活体声纹采集</h2>
+          <div id="challengeBox" class="challenge-box">正在获取动态防伪授权口令...</div>
+          <input id="voiceName" type="text" value="我的专属声线" placeholder="给你的声纹起个名字" />
+          <select id="voiceMode">
+            <option value="zero_shot">极速模式 Zero-shot (15~30s 录音，秒级可用)</option>
+            <option value="fine_tuned">高保真精调 Fine-tuned (1~3min 清唱，更高相似度)</option>
+          </select>
+          <canvas id="wave" width="380" height="54"></canvas>
+          <div id="recStatus" class="muted">点击下方按钮使用麦克风录制，或直接上传本地人声 WAV/MP3。</div>
+          <div class="row" style="margin-top: 10px;">
+            <button id="btnRecord" class="primary">开始麦克风录音</button>
+            <button id="btnSubmitVoice" class="secondary" disabled>生成我的声纹</button>
+          </div>
+          <div style="margin-top: 10px;">
+            <label class="muted">或选择本地清唱音频快速建档：</label>
+            <input id="voiceFileInput" type="file" accept="audio/*" style="margin-top:4px;font-size:12px;" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>我的个人声纹库</h2>
+          <div id="voiceList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SONG CATALOG -->
+      <section id="tab-songs" class="panel">
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="muted">当前选中声纹</div>
+              <div id="activeVoiceBanner" style="font-weight:700;font-size:14px;margin-top:2px;">未选择</div>
+            </div>
+            <label class="secondary" style="flex:0 0 auto;text-align:center;">
+              导入本地歌曲
+              <input id="songFileInput" type="file" accept="audio/*" style="display:none;" />
+            </label>
+          </div>
+        </div>
+        <div id="songList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+
+      <!-- TAB 3: DUAL-TRACK PLAYER -->
+      <section id="tab-player" class="panel">
+        <div class="card" id="playerEmpty">
+          <div class="muted">请先在「1. 声音克隆舱」建立声纹，然后在「2. 曲库试唱」点击任意歌曲试听。</div>
+        </div>
+        <div class="card" id="playerCard" style="display:none;">
+          <h2 id="pTitle">-</h2>
+          <div id="pMeta" class="muted">-</div>
+
+          <div id="pProgressWrap">
+            <div class="progress-bar"><div id="pFill" class="progress-fill"></div></div>
+            <div id="pStage" class="muted">等待合成...</div>
+          </div>
+
+          <div id="pControls" style="display:none;">
+            <div class="ab-switch">
+              <button id="btnModeAI" class="ab-btn active">✨ 我的 AI 声线</button>
+              <button id="btnModeOrig" class="ab-btn">🎧 原唱对比</button>
+            </div>
+            <div class="row" style="margin: 10px 0;">
+              <button id="btnPlayToggle" class="primary">▶ 双轨同步试听</button>
+              <a id="btnDownload" class="secondary" style="text-align:center;text-decoration:none;" download="ai_cover.wav">⬇ 导出混音</a>
+            </div>
+
+            <div class="slider-group">
+              <label><span>人声音量</span><span id="lblVocalGain">100%</span></label>
+              <input id="slVocal" type="range" min="0" max="150" value="100" />
+            </div>
+            <div class="slider-group">
+              <label><span>伴奏音量</span><span id="lblInstGain">85%</span></label>
+              <input id="slInst" type="range" min="0" max="150" value="85" />
+            </div>
+            <hr style="border-color: var(--border); margin: 12px 0;" />
+            <div class="slider-group">
+              <label><span>升降调微调（重新合成）</span><span id="lblPitch">0 半音</span></label>
+              <input id="slPitch" type="range" min="-6" max="6" value="0" />
+            </div>
+            <select id="selReverb">
+              <option value="studio">录音棚混响 (STUDIO)</option>
+              <option value="ktv">KTV 空间混响 (KTV)</option>
+              <option value="livehouse">现场演出 (LIVEHOUSE)</option>
+              <option value="dry">纯净干声 (DRY)</option>
+            </select>
+            <div class="row">
+              <button id="btnResynth" class="secondary">应用变调/混响重算</button>
+              <button id="btnVerifyWM" class="secondary">核验 AI 水印</button>
+            </div>
+            <div id="wmInfo" class="muted" style="margin-top:8px;color:#5eead4;"></div>
+          </div>
+        </div>
+
+        <div class="card" id="lyricsCard" style="display:none;">
+          <h2>歌词参考</h2>
+          <div id="lyricsBody" class="lyrics"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast"></div>
+
+  <script>
+    const state = {
+      challenge: null,
+      voices: [],
+      selectedVoiceId: null,
+      songs: [],
+      activeJob: null,
+      recordedBlob: null,
+      mediaRecorder: null,
+      recChunks: [],
+      recTimer: null,
+      recSec: 0,
+      audioCtx: null,
+      buffers: { ai: null, orig: null, inst: null },
+      sources: null,
+      gains: null,
+      isPlaying: false,
+      useAiVocal: true,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => (t.style.display = "none"), 3000);
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+    }
+
+    async function loadChallenge() {
+      const r = await fetch("/api/v1/voices/liveness-challenge", { method: "POST" });
+      state.challenge = await r.json();
+      $("challengeBox").textContent = state.challenge.prompt_text;
+    }
+
+    async function loadVoices() {
+      const r = await fetch("/api/v1/voices");
+      state.voices = await r.json();
+      if (!state.selectedVoiceId && state.voices.length > 0) {
+        state.selectedVoiceId = state.voices[0].id;
+      }
+      renderVoices();
+      await loadSongs();
+    }
+
+    function renderVoices() {
+      const el = $("voiceList");
+      if (state.voices.length === 0) {
+        el.innerHTML = `<div class="muted">暂无声纹模型，先在上方录制或上传一段人声吧。</div>`;
+        $("activeVoiceBanner").textContent = "未选择（请先创建声纹）";
+        return;
+      }
+      const active = state.voices.find((v) => v.id === state.selectedVoiceId) || state.voices[0];
+      state.selectedVoiceId = active.id;
+      $("activeVoiceBanner").textContent = `${active.name} · ${active.vocal_range} (${active.voice_register_tag})`;
+
+      el.innerHTML = state.voices.map((v) => `
+        <div class="item-card ${v.id === state.selectedVoiceId ? "selected" : ""}" onclick="selectVoice('${v.id}')">
+          <div class="row">
+            <strong>${v.name}</strong>
+            <span class="badge" style="flex:0 0 auto;">${v.voice_register_tag}</span>
+            <button class="danger" onclick="event.stopPropagation(); deleteVoice('${v.id}')">删除</button>
+          </div>
+          <div class="muted">音域 ${v.vocal_range} · ${v.mode === "zero_shot" ? "极速版" : "精调版"} · SNR ${v.snr_db} dB · ${v.liveness_verified ? "已活体校验" : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    window.selectVoice = async (id) => {
+      state.selectedVoiceId = id;
+      renderVoices();
+      await loadSongs();
+    };
+
+    window.deleteVoice = async (id) => {
+      await fetch(`/api/v1/voices/${id}`, { method: "DELETE" });
+      if (state.selectedVoiceId === id) state.selectedVoiceId = null;
+      toast("已彻底物理删除声纹与录音");
+      await loadVoices();
+    };
+
+    async function loadSongs() {
+      const q = state.selectedVoiceId ? `?recommended_for_voice=${state.selectedVoiceId}` : "";
+      const r = await fetch(`/api/v1/songs${q}`);
+      state.songs = await r.json();
+      renderSongs();
+    }
+
+    function renderSongs() {
+      const el = $("songList");
+      el.innerHTML = state.songs.map((s) => {
+        const shift = s.recommended_pitch_shift ?? 0;
+        const shiftText = shift === 0 ? "原调契合" : `建议 ${shift > 0 ? "+" + shift : shift} 半音`;
+        return `
+          <div class="card">
+            <div class="row">
+              <strong>${s.title}</strong>
+              ${s.match_score != null ? `<span class="badge" style="flex:0 0 auto;">匹配度 ${s.match_score}%</span>` : ""}
+            </div>
+            <div class="muted" style="margin:4px 0 10px;">${s.artist} · ${s.genre} · 音域 ${s.vocal_range} · ${shiftText}</div>
+            <div class="row">
+              <button class="primary" ${!state.selectedVoiceId ? "disabled" : ""} onclick="startCover('${s.id}', 'chorus_preview')">⚡ 试听副歌</button>
+              <button class="secondary" ${!state.selectedVoiceId ? "disabled" : ""} onclick="startCover('${s.id}', 'full_song')">🎵 合成全曲</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Recording via WebRTC MediaRecorder + live canvas waveform
+    $("btnRecord").addEventListener("click", async () => {
+      if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+        state.mediaRecorder.stop();
+        clearInterval(state.recTimer);
+        $("btnRecord").textContent = "重新录音";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.recChunks = [];
+        state.recSec = 0;
+        const mr = new MediaRecorder(stream);
+        state.mediaRecorder = mr;
+        mr.ondataavailable = (e) => { if (e.data.size > 0) state.recChunks.push(e.data); };
+        mr.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          state.recordedBlob = new Blob(state.recChunks, { type: mr.mimeType || "audio/webm" });
+          $("btnSubmitVoice").disabled = false;
+          $("recStatus").textContent = `录音完成 (${state.recSec}s)，点击「生成我的声纹」开始建模`;
+        };
+        mr.start();
+        $("btnRecord").textContent = "⏹ 停止录音";
+        $("btnSubmitVoice").disabled = true;
+        drawLiveWave(stream);
+        state.recTimer = setInterval(() => {
+          state.recSec++;
+          $("recStatus").textContent = `正在录音 ${state.recSec}s · 请保持清晰音量朗读或哼唱...`;
+        }, 1000);
+      } catch (e) {
+        toast("无法访问麦克风，请使用下方「选择本地音频」上传");
+      }
+    });
+
+    function drawLiveWave(stream) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const canvas = $("wave");
+      const g = canvas.getContext("2d");
+      function tick() {
+        if (!state.mediaRecorder || state.mediaRecorder.state !== "recording") {
+          ctx.close();
+          return;
+        }
+        analyser.getByteTimeDomainData(data);
+        g.fillStyle = "#0d0f18";
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.strokeStyle = "#14b8a6";
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let i = 0; i < data.length; i++) {
+          const x = (i / data.length) * canvas.width;
+          const y = (data[i] / 255) * canvas.height;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    $("voiceFileInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) {
+        state.recordedBlob = e.target.files[0];
+        $("btnSubmitVoice").disabled = false;
+        $("recStatus").textContent = `已选择音频：${e.target.files[0].name}`;
+      }
+    });
+
+    $("btnSubmitVoice").addEventListener("click", async () => {
+      if (!state.recordedBlob) return;
+      $("btnSubmitVoice").disabled = true;
+      $("btnSubmitVoice").textContent = "建模中...";
+      const fd = new FormData();
+      fd.append("file", state.recordedBlob, state.recordedBlob.name || "mic_recording.webm");
+      fd.append("name", $("voiceName").value.trim() || "我的专属声线");
+      fd.append("mode", $("voiceMode").value);
+      if (state.challenge) fd.append("challenge_id", state.challenge.challenge_id);
+      const r = await fetch("/api/v1/voices", { method: "POST", body: fd });
+      $("btnSubmitVoice").textContent = "生成我的声纹";
+      $("btnSubmitVoice").disabled = false;
+      if (!r.ok) {
+        const err = await r.json();
+        toast(`建模失败: ${err.detail || r.statusText}`);
+        return;
+      }
+      const data = await r.json();
+      state.selectedVoiceId = data.voice.id;
+      toast(`声纹建档成功！音域 ${data.voice.vocal_range} (${data.voice.voice_register_tag})`);
+      await loadChallenge();
+      await loadVoices();
+      switchTab("songs");
+    });
+
+    $("songFileInput").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      toast("正在上传并分离人声与伴奏...");
+      const fd = new FormData();
+      fd.append("file", f, f.name);
+      fd.append("title", f.name.replace(/\.[^.]+$/, ""));
+      const r = await fetch("/api/v1/songs/import", { method: "POST", body: fd });
+      if (!r.ok) {
+        toast("歌曲导入分离失败");
+        return;
+      }
+      toast("本地歌曲人声分离完成！");
+      await loadSongs();
+    });
+
+    window.startCover = async (songId, scope, customPitch = null, reverb = "studio") => {
+      if (!state.selectedVoiceId) { toast("请先创建声纹"); return; }
+      stopAudio();
+      switchTab("player");
+      $("playerEmpty").style.display = "none";
+      $("playerCard").style.display = "block";
+      $("pControls").style.display = "none";
+      $("pProgressWrap").style.display = "block";
+      $("pFill").style.width = "10%";
+      $("pStage").textContent = "正在提交 AI 歌声合成任务...";
+
+      const body = {
+        voice_profile_id: state.selectedVoiceId,
+        song_track_id: songId,
+        job_scope: scope,
+        reverb_preset: reverb,
+      };
+      if (customPitch !== null) body.pitch_shift_semitones = customPitch;
+
+      const r = await fetch("/api/v1/covers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const job = await r.json();
+      state.activeJob = job;
+      $("pTitle").textContent = job.song_title || "AI 试唱";
+      $("pMeta").textContent = `声纹：${job.voice_name} · 变调 ${job.pitch_shift_semitones} 半音 · ${job.reverb_preset.toUpperCase()}`;
+      $("slPitch").value = job.pitch_shift_semitones;
+      $("lblPitch").textContent = `${job.pitch_shift_semitones} 半音`;
+      $("selReverb").value = job.reverb_preset;
+
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/api/v1/jobs/${job.id}/stream`);
+      ws.onmessage = async (evt) => {
+        const msg = JSON.parse(evt.data);
+        $("pFill").style.width = `${msg.progress_pct || 0}%`;
+        $("pStage").textContent = `${msg.stage_message || ""} (${msg.progress_pct || 0}%)`;
+        if (msg.status === "completed") {
+          const fullRes = await fetch(`/api/v1/covers/${job.id}`);
+          state.activeJob = await fullRes.json();
+          await prepareDualTrackPlayer(state.activeJob);
+        } else if (msg.status === "failed") {
+          toast(`合成失败: ${msg.error_message}`);
+        }
+      };
+    };
+
+    async function prepareDualTrackPlayer(job) {
+      $("pProgressWrap").style.display = "none";
+      $("pControls").style.display = "block";
+      $("btnDownload").href = job.mixed_audio_url;
+      $("wmInfo").textContent = "";
+      if (job.lyrics && job.lyrics.length) {
+        $("lyricsCard").style.display = "block";
+        $("lyricsBody").innerHTML = job.lyrics.map((l) => `<div>${l.text}</div>`).join("");
+      }
+
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const loadBuf = async (url) => {
+        const arr = await (await fetch(url)).arrayBuffer();
+        return state.audioCtx.decodeAudioData(arr);
+      };
+      [state.buffers.ai, state.buffers.orig, state.buffers.inst] = await Promise.all([
+        loadBuf(job.ai_vocal_url),
+        loadBuf(job.orig_vocal_url),
+        loadBuf(job.instrumental_url),
+      ]);
+      toast("合成完成！点击「双轨同步试听」可随时切换原唱对比");
+    }
+
+    function stopAudio() {
+      if (state.sources) {
+        state.sources.forEach((s) => { try { s.stop(); } catch (_) {} });
+        state.sources = null;
+      }
+      state.isPlaying = false;
+      $("btnPlayToggle").textContent = "▶ 双轨同步试听";
+    }
+
+    function applyGainState() {
+      if (!state.gains) return;
+      const vGain = Number($("slVocal").value) / 100;
+      const iGain = Number($("slInst").value) / 100;
+      state.gains.ai.gain.value = state.useAiVocal ? vGain : 0;
+      state.gains.orig.gain.value = state.useAiVocal ? 0 : vGain;
+      state.gains.inst.gain.value = iGain;
+    }
+
+    $("btnPlayToggle").addEventListener("click", async () => {
+      if (state.isPlaying) { stopAudio(); return; }
+      if (!state.buffers.ai) return;
+      if (state.audioCtx.state === "suspended") await state.audioCtx.resume();
+      const ctx = state.audioCtx;
+      const sAi = ctx.createBufferSource(); sAi.buffer = state.buffers.ai;
+      const sOrig = ctx.createBufferSource(); sOrig.buffer = state.buffers.orig;
+      const sInst = ctx.createBufferSource(); sInst.buffer = state.buffers.inst;
+      const gAi = ctx.createGain();
+      const gOrig = ctx.createGain();
+      const gInst = ctx.createGain();
+      sAi.connect(gAi).connect(ctx.destination);
+      sOrig.connect(gOrig).connect(ctx.destination);
+      sInst.connect(gInst).connect(ctx.destination);
+      state.sources = [sAi, sOrig, sInst];
+      state.gains = { ai: gAi, orig: gOrig, inst: gInst };
+      applyGainState();
+      const t0 = ctx.currentTime + 0.04;
+      sAi.start(t0); sOrig.start(t0); sInst.start(t0);
+      sAi.onended = () => stopAudio();
+      state.isPlaying = true;
+      $("btnPlayToggle").textContent = "⏹ 停止试听";
+    });
+
+    $("btnModeAI").addEventListener("click", () => {
+      state.useAiVocal = true;
+      $("btnModeAI").classList.add("active");
+      $("btnModeOrig").classList.remove("active");
+      applyGainState();
+    });
+    $("btnModeOrig").addEventListener("click", () => {
+      state.useAiVocal = false;
+      $("btnModeOrig").classList.add("active");
+      $("btnModeAI").classList.remove("active");
+      applyGainState();
+    });
+    $("slVocal").addEventListener("input", () => {
+      $("lblVocalGain").textContent = `${$("slVocal").value}%`;
+      applyGainState();
+    });
+    $("slInst").addEventListener("input", () => {
+      $("lblInstGain").textContent = `${$("slInst").value}%`;
+      applyGainState();
+    });
+    $("slPitch").addEventListener("input", () => {
+      const v = Number($("slPitch").value);
+      $("lblPitch").textContent = `${v > 0 ? "+" + v : v} 半音`;
+    });
+    $("btnResynth").addEventListener("click", () => {
+      if (!state.activeJob) return;
+      startCover(
+        state.activeJob.song_track_id,
+        state.activeJob.job_scope,
+        Number($("slPitch").value),
+        $("selReverb").value
+      );
+    });
+    $("btnVerifyWM").addEventListener("click", async () => {
+      if (!state.activeJob) return;
+      const r = await fetch(`/api/v1/covers/${state.activeJob.id}/verify-watermark`, { method: "POST" });
+      const data = await r.json();
+      $("wmInfo").textContent = `🛡️ ${data.notice}（置信度 Z=${data.z_score}）`;
+    });
+
+    loadChallenge();
+    loadVoices();
+  </script>
+</body>
+</html>

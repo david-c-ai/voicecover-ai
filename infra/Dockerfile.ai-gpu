@@ -1,0 +1,26 @@
+# GPU-ready inference image for RTX 4090 / RTX 5080 / A10 / L4 nodes
+# Enables BS-RoFormer vocal separation + Seed-VC zero-shot SVC + RVC v2 fine-tuning
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    git \
+    libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    audio-separator[gpu]
+
+COPY ai_engine ./ai_engine
+COPY backend ./backend
+COPY web_preview ./web_preview
+
+ENV SVC_ENGINE_MODE=seed_vc
+ENV SEPARATOR_ENGINE_MODE=bs_roformer
+ENV VOICECOVER_STORAGE_DIR=/app/storage
+EXPOSE 8000
+
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]

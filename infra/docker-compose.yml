@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      - SVC_ENGINE_MODE=dsp
+      - SEPARATOR_ENGINE_MODE=dsp
+      - ENABLE_AUDIO_WATERMARK=true
+      - DATABASE_URL=postgresql+psycopg2://voicecover:voicecover@postgres:5432/voicecover
+    volumes:
+      - voicecover_storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=voicecover
+      - POSTGRES_PASSWORD=voicecover
+      - POSTGRES_DB=voicecover
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  voicecover_storage:
+  pg_data:
