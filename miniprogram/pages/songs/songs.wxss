@@ -1,0 +1,20 @@
+.active-voice {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 6rpx;
+}
+
+.active-voice.warn {
+  color: #fbbf24;
+}
+
+.song-title {
+  font-size: 31rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.song-meta {
+  margin-top: 8rpx;
+}

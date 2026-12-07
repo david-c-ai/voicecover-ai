@@ -1,0 +1,58 @@
+<view class="page-wrap">
+  <!-- 当前声纹横幅 & 导入微信音频 -->
+  <view class="card">
+    <view class="row">
+      <view class="flex-1">
+        <view class="muted">当前试唱声纹</view>
+        <view class="active-voice" wx:if="{{selectedVoice}}">
+          {{selectedVoice.name}} ({{selectedVoice.vocal_range}})
+        </view>
+        <view class="active-voice warn" wx:else bindtap="goClone">
+          未选择声纹（点此去录制）
+        </view>
+      </view>
+      <button class="btn-secondary" bindtap="onImportWechatAudio" disabled="{{importing}}">
+        {{importing ? '分离中...' : '📂 导入音频'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 曲库列表 -->
+  <view wx:if="{{songs.length === 0}}" class="card">
+    <view class="muted">暂无可用曲库，请先确认后端已启动并下拉刷新。</view>
+  </view>
+
+  <view wx:for="{{songs}}" wx:key="id" class="card song-card">
+    <view class="row">
+      <view class="song-title flex-1">{{item.title}}</view>
+      <text class="badge" wx:if="{{item.match_score !== null && item.match_score !== undefined}}">
+        匹配度 {{item.match_score}}%
+      </text>
+    </view>
+
+    <view class="muted song-meta">
+      {{item.artist}} · {{item.genre}} · 原唱音域 {{item.vocal_range}} · {{item.shiftLabel}}
+    </view>
+
+    <view class="row" style="margin-top: 20rpx;">
+      <button
+        class="btn-primary flex-1"
+        disabled="{{!selectedVoice || submitting}}"
+        data-id="{{item.id}}"
+        data-scope="chorus_preview"
+        bindtap="onStartCover"
+      >
+        ⚡ 试听 30s 副歌
+      </button>
+      <button
+        class="btn-secondary flex-1"
+        disabled="{{!selectedVoice || submitting}}"
+        data-id="{{item.id}}"
+        data-scope="full_song"
+        bindtap="onStartCover"
+      >
+        🎵 合成全曲
+      </button>
+    </view>
+  </view>
+</view>

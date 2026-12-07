@@ -1,0 +1,145 @@
+<view class="page-wrap">
+  <view wx:if="{{!job}}" class="card">
+    <view class="card-title">🎧 暂无试听作品</view>
+    <view class="muted" style="margin-bottom: 24rpx;">
+      请先在「声音克隆舱」建立专属声纹，并在「曲库试唱」选择任意歌曲点击试听。
+    </view>
+    <button class="btn-primary" bindtap="goSongs">前往曲库选歌</button>
+  </view>
+
+  <block wx:if="{{job}}">
+    <view class="card">
+      <view class="card-title">{{job.song_title || 'AI 试唱作品'}}</view>
+      <view class="muted">
+        声纹：{{job.voice_name || job.voice_profile_id}} · 变调 {{job.pitch_shift_semitones >= 0 ? '+' + job.pitch_shift_semitones : job.pitch_shift_semitones}} 半音 · {{job.reverb_preset}}
+      </view>
+
+      <!-- 合成进度区 -->
+      <view wx:if="{{job.status !== 'completed'}}" class="progress-wrap">
+        <progress
+          percent="{{job.progress_pct}}"
+          stroke-width="8"
+          border-radius="8"
+          activeColor="#8b5cf6"
+          backgroundColor="#0d0f18"
+        />
+        <view class="muted" style="margin-top: 12rpx;">
+          {{job.stage_message}} ({{job.progress_pct}}%)
+        </view>
+        <view wx:if="{{job.status === 'failed'}}" class="err-text">
+          失败原因：{{job.error_message}}
+        </view>
+      </view>
+
+      <!-- 双轨试听控制区 -->
+      <view wx:else class="controls-wrap">
+        <view class="ab-switch">
+          <view
+            class="ab-btn {{useAiVocal ? 'active' : ''}}"
+            data-ai="1"
+            bindtap="onSwitchVocal"
+          >
+            ✨ 我的 AI 声线
+          </view>
+          <view
+            class="ab-btn {{!useAiVocal ? 'active' : ''}}"
+            data-ai="0"
+            bindtap="onSwitchVocal"
+          >
+            🎧 原唱对比
+          </view>
+        </view>
+
+        <view class="row" style="margin: 22rpx 0;">
+          <button class="btn-primary flex-1" bindtap="onTogglePlay">
+            {{isPlaying ? '⏹ 停止试听' : '▶ 双轨同步播放'}}
+          </button>
+          <button class="btn-secondary" bindtap="onVerifyWatermark">
+            🛡️ 核验水印
+          </button>
+        </view>
+
+        <view wx:if="{{watermarkText}}" class="wm-text">{{watermarkText}}</view>
+
+        <view class="slider-block">
+          <view class="row">
+            <text class="muted">人声音量</text>
+            <text class="muted">{{vocalVolumePct}}%</text>
+          </view>
+          <slider
+            min="0"
+            max="100"
+            value="{{vocalVolumePct}}"
+            activeColor="#8b5cf6"
+            backgroundColor="#26293d"
+            block-size="20"
+            bindchanging="onVocalVolumeChange"
+            bindchange="onVocalVolumeChange"
+          />
+        </view>
+
+        <view class="slider-block">
+          <view class="row">
+            <text class="muted">伴奏音量</text>
+            <text class="muted">{{instVolumePct}}%</text>
+          </view>
+          <slider
+            min="0"
+            max="100"
+            value="{{instVolumePct}}"
+            activeColor="#14b8a6"
+            backgroundColor="#26293d"
+            block-size="20"
+            bindchanging="onInstVolumeChange"
+            bindchange="onInstVolumeChange"
+          />
+        </view>
+
+        <view class="divider"></view>
+
+        <view class="slider-block">
+          <view class="row">
+            <text class="muted">升降调重算</text>
+            <text class="muted">{{pitchShift > 0 ? '+' + pitchShift : pitchShift}} 半音</text>
+          </view>
+          <slider
+            min="-6"
+            max="6"
+            step="1"
+            value="{{pitchShift}}"
+            activeColor="#8b5cf6"
+            backgroundColor="#26293d"
+            block-size="20"
+            bindchange="onPitchChange"
+          />
+        </view>
+
+        <view class="reverb-row">
+          <view
+            wx:for="{{reverbOptions}}"
+            wx:key="value"
+            class="reverb-chip {{reverbPreset === item.value ? 'active' : ''}}"
+            data-val="{{item.value}}"
+            bindtap="onSelectReverb"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <button class="btn-secondary" style="margin-top: 20rpx;" bindtap="onResynthesize">
+          🔄 应用升降调 / 混响重新合成
+        </button>
+
+        <view class="ai-notice">{{job.ai_generated_notice}}</view>
+      </view>
+    </view>
+
+    <!-- 同步歌词 -->
+    <view class="card" wx:if="{{job.lyrics && job.lyrics.length > 0}}">
+      <view class="card-title">歌词参考</view>
+      <view wx:for="{{job.lyrics}}" wx:key="time" class="lyric-line">
+        {{item.text}}
+      </view>
+    </view>
+  </block>
+</view>

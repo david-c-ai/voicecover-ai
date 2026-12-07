@@ -10,6 +10,7 @@ app/
 │   ├── lib/                 # 声音克隆舱、选歌与导入、双轨试听器、状态与 API 客户端
 │   ├── android/             # Kotlin 原生音频录制/质检与双轨混音引擎桥接
 │   └── ios/                 # Swift AVAudioEngine 录制/混音与混响桥接
+├── miniprogram/             # 原生微信小程序 (微信开发者工具直导运行)
 ├── backend/                 # FastAPI 业务 API、SQLite/PostgreSQL 元数据与 WebSocket 任务流
 ├── ai_engine/               # 音频质检、音域分析、人声分离、Zero-shot/Fine-tuned SVC 与自动母带
 ├── web_preview/             # 浏览器即开即用移动端体验版 (Web Audio API 双轨混音 + 麦克风录音)

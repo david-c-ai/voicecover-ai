@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/clone/clone",
+    "pages/songs/songs",
+    "pages/player/player"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#10121c",
+    "navigationBarTitleText": "VoiceCover AI · 声纹试唱",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0c0d14",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#9ca3af",
+    "selectedColor": "#a78bfa",
+    "backgroundColor": "#121420",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/clone/clone",
+        "text": "声音克隆舱"
+      },
+      {
+        "pagePath": "pages/songs/songs",
+        "text": "曲库试唱"
+      },
+      {
+        "pagePath": "pages/player/player",
+        "text": "AI 试听台"
+      }
+    ]
+  },
+  "permission": {
+    "scope.record": {
+      "desc": "用于录制您的个人人声以生成专属 AI 声纹模型并试唱歌曲"
+    }
+  },
+  "requiredPrivateInfos": [],
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

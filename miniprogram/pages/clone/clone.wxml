@@ -1,0 +1,126 @@
+<view class="page-wrap">
+  <!-- 服务器连通状态栏 -->
+  <view class="server-bar" bindtap="openServerModal">
+    <view class="row">
+      <view class="status-dot {{serverConnected ? 'dot-ok' : 'dot-off'}}"></view>
+      <text class="server-text">{{serverConnected ? '已连接后端：' : '未连接后端：'}}{{apiBaseUrl}}</text>
+    </view>
+    <text class="server-edit">修改</text>
+  </view>
+
+  <!-- 活体声纹采集卡 -->
+  <view class="card">
+    <view class="card-title">🎙️ 活体声纹采集</view>
+    <view class="challenge-box" wx:if="{{challenge}}">
+      <view class="challenge-label">请清晰朗读以下防伪授权口令（随后可清唱一段旋律）：</view>
+      <view class="challenge-text">{{challenge.prompt_text}}</view>
+    </view>
+    <view class="challenge-box" wx:else>
+      <view class="muted">正在连接后端获取动态授权口令...</view>
+    </view>
+
+    <input
+      class="input-box"
+      placeholder="给你的声纹档案起个名字"
+      value="{{voiceName}}"
+      bindinput="onNameInput"
+    />
+
+    <view class="mode-switch">
+      <view
+        class="mode-btn {{mode === 'zero_shot' ? 'active' : ''}}"
+        data-mode="zero_shot"
+        bindtap="onSelectMode"
+      >
+        极速模式 (15~30s)
+      </view>
+      <view
+        class="mode-btn {{mode === 'fine_tuned' ? 'active' : ''}}"
+        data-mode="fine_tuned"
+        bindtap="onSelectMode"
+      >
+        高保真精调 (1~3min)
+      </view>
+    </view>
+
+    <view class="row privacy-row">
+      <text class="muted">建模后自动销毁原始录音（隐私优先）</text>
+      <switch checked="{{deleteRawAfter}}" color="#8b5cf6" bindchange="onToggleDeleteRaw" />
+    </view>
+
+    <view class="recorder-box">
+      <view class="pulse-ring {{isRecording ? 'recording' : ''}}">
+        <text class="rec-time">{{recordSec}}s</text>
+      </view>
+      <view class="muted" style="text-align:center;margin-top:12rpx;">
+        {{isRecording ? '正在高清采集 44.1kHz 人声，请保持稳定音量...' : (recordedFilePath ? '录制完成，点击右侧按钮生成专属声纹' : '建议在安静环境佩戴耳机录制 15~30 秒')}}
+      </view>
+    </view>
+
+    <view class="row" style="margin-top: 20rpx;">
+      <button class="btn-primary flex-1" bindtap="onToggleRecord">
+        {{isRecording ? '⏹ 停止录音' : '🎙️ 开始录音'}}
+      </button>
+      <button
+        class="btn-secondary flex-1"
+        bindtap="onSubmitVoice"
+        disabled="{{!recordedFilePath || isUploading}}"
+      >
+        {{isUploading ? '建模中...' : '✨ 生成声纹'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 个人声纹库 -->
+  <view class="card">
+    <view class="row" style="margin-bottom: 16rpx;">
+      <view class="card-title" style="margin-bottom:0;">我的个人声纹库</view>
+      <text class="muted">{{voices.length}} 个模型</text>
+    </view>
+
+    <view wx:if="{{voices.length === 0}}" class="muted">
+      暂无声纹模型，先在上方录制你的第一份专属声纹吧。
+    </view>
+
+    <view
+      wx:for="{{voices}}"
+      wx:key="id"
+      class="voice-item {{selectedVoiceId === item.id ? 'selected' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onPickVoice"
+    >
+      <view class="row">
+        <view class="voice-name">{{item.name}}</view>
+        <text class="badge">{{item.voice_register_tag}}</text>
+        <button
+          class="btn-danger"
+          data-id="{{item.id}}"
+          catchtap="onDeleteVoice"
+        >删除</button>
+      </view>
+      <view class="muted" style="margin-top: 8rpx;">
+        音域 {{item.vocal_range}} · {{item.mode === 'zero_shot' ? '极速版' : '精调版'}} · SNR {{item.snr_db}} dB{{item.liveness_verified ? ' · 已活体校验' : ''}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 服务器地址修改弹窗 -->
+  <view class="modal-mask" wx:if="{{showServerModal}}">
+    <view class="modal-box">
+      <view class="card-title">配置后端服务器地址</view>
+      <view class="muted" style="margin-bottom: 16rpx;">
+        微信开发者工具本机调试填 http://127.0.0.1:8000；手机真机调试请填电脑局域网 IP（如 http://192.168.1.100:8000）或线上 HTTPS 域名。
+      </view>
+      <input
+        class="input-box"
+        value="{{serverInput}}"
+        placeholder="http://127.0.0.1:8000"
+        bindinput="onServerInput"
+      />
+      <view class="row">
+        <button class="btn-secondary flex-1" bindtap="closeServerModal">取消</button>
+        <button class="btn-primary flex-1" bindtap="saveServerUrl">保存并连接</button>
+      </view>
+    </view>
+  </view>
+</view>
